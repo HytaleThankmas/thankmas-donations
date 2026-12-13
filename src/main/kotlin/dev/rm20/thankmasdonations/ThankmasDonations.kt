@@ -33,8 +33,13 @@ class ThankmasDonations(init: JavaPluginInit) : JavaPlugin(init) {
         eventRegistry.registerGlobal(TiltifyDonationEvent::class.java) { event ->
             handleDonation(event)
         }
-        runCatching { ThankmasNet.get() }.getOrNull()?.core()?.bus()?.subscribe(MeteorShowerService.FORCE_BUS_TOPIC) { _ ->
-            meteorShowerService.forceFlushLocal()
+        runCatching { ThankmasNet.get() }.getOrNull()?.let { net ->
+            net.core().bus().subscribe(MeteorShowerService.FORCE_BUS_TOPIC) { _ ->
+                meteorShowerService.forceFlushLocal()
+            }
+            net.core().ioExecutor().execute {
+                meteorShowerService.initPersistence(StarsPersistence(net.core().db()))
+            }
         }
         meteorShowerService.start(scheduler)
     }
@@ -63,7 +68,7 @@ class ThankmasDonations(init: JavaPluginInit) : JavaPlugin(init) {
             }
         }
 
-        meteorShowerService.queueDonationAmount(event.totalAmount)
+        meteorShowerService.queueDonationAmount(event.totalAmount, event.id)
         broadcastDonation(net, event.donorName, event.totalAmount, event.currency)
     }
 

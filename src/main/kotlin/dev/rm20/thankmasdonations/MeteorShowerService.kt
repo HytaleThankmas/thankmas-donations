@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import com.melodic.thankmasnet.ThankmasNet
 import dev.rm20.thankmasdonations.ThankmasDonations.Companion.LOGGER
+import redis.clients.jedis.params.SetParams
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.ThreadLocalRandom
@@ -23,7 +24,7 @@ import kotlin.math.sin
 
 class MeteorShowerService {
     companion object {
-        const val COST_PER_SHOOTING_STAR = 10.0
+        const val COST_PER_SHOOTING_STAR = 1.0
         const val TARGET_WORLD_NAME = "Lobby"
         const val NIGHT_START_HOUR = 19
         const val NIGHT_END_HOUR = 5
@@ -151,8 +152,36 @@ class MeteorShowerService {
     private var fractionalAccumulator = 0.0
     private var inMidnightPeak = false
     private var midnightRemainingGoal = 0
+    private var persistence: StarsPersistence? = null
     private var scheduler: ScheduledExecutorService? = null
     private var flushTask: ScheduledFuture<*>? = null
+
+    fun initPersistence(starsPersistence: StarsPersistence) {
+        this.persistence = starsPersistence
+        runCatching {
+            starsPersistence.ensureTables()
+            val saved = starsPersistence.loadState()
+            val net = runCatching { ThankmasNet.get() }.getOrNull()
+            if (net != null) {
+                val redis = net.core().redis()
+                redis.set(net.core().key(REDIS_PENDING_KEY), saved.pendingStars.toString(), SetParams.setParams().nx())
+                if (saved.paused) {
+                    redis.set(net.core().key(REDIS_PAUSED_KEY), "1", SetParams.setParams().nx())
+                }
+            } else {
+                pendingStars.set(saved.pendingStars)
+                paused.set(saved.paused)
+            }
+
+            val unclaimedStars = starsPersistence.claimUnclaimedDonations(COST_PER_SHOOTING_STAR)
+            if (unclaimedStars > 0) {
+                queueStars(unclaimedStars)
+                LOGGER.at(Level.INFO).log("Backfilled $unclaimedStars shooting star(s) from unclaimed Tiltify donations.")
+            }
+        }.onFailure { ex ->
+            LOGGER.at(Level.WARNING).withCause(ex).log("Failed to initialize shooting star persistence")
+        }
+    }
 
     fun start(scheduler: ScheduledExecutorService) {
         this.scheduler = scheduler
@@ -167,6 +196,13 @@ class MeteorShowerService {
         flushTask?.cancel(false)
         flushTask = null
         scheduler = null
+        val p = persistence ?: return
+        runCatching {
+            p.savePendingStars(getQueuedStars())
+            p.savePaused(isPaused())
+        }.onFailure { ex ->
+            LOGGER.at(Level.WARNING).withCause(ex).log("Failed to save shooting star state on shutdown")
+        }
     }
 
     fun getQueuedStars(): Int {
@@ -191,16 +227,21 @@ class MeteorShowerService {
 
     fun setPaused(value: Boolean) {
         paused.set(value)
-        val net = runCatching { ThankmasNet.get() }.getOrNull() ?: return
-        runCatching {
-            val key = net.core().key(REDIS_PAUSED_KEY)
-            if (value) {
-                net.core().redis().set(key, "1")
-            } else {
-                net.core().redis().del(key)
+        val net = runCatching { ThankmasNet.get() }.getOrNull()
+        if (net != null) {
+            runCatching {
+                val key = net.core().key(REDIS_PAUSED_KEY)
+                if (value) {
+                    net.core().redis().set(key, "1")
+                } else {
+                    net.core().redis().del(key)
+                }
+            }.onFailure { ex ->
+                LOGGER.at(Level.WARNING).withCause(ex).log("Failed to update Redis star pause state")
             }
-        }.onFailure { ex ->
-            LOGGER.at(Level.WARNING).withCause(ex).log("Failed to update Redis star pause state")
+            persistPausedAsync(net, value)
+        } else {
+            runCatching { persistence?.savePaused(value) }
         }
     }
 
@@ -210,9 +251,15 @@ class MeteorShowerService {
         return next
     }
 
-    fun queueDonationAmount(amount: Double) {
+    fun queueDonationAmount(amount: Double, donationId: String = "") {
         if (amount <= 0.0) return
         val stars = floor(amount / COST_PER_SHOOTING_STAR).toInt()
+        if (donationId.isNotBlank()) {
+            val claimedNow = runCatching {
+                persistence?.markDonationClaimed(donationId, stars) ?: true
+            }.getOrDefault(true)
+            if (!claimedNow) return
+        }
         if (stars <= 0) return
         queueStars(stars)
     }
@@ -228,10 +275,12 @@ class MeteorShowerService {
             }.getOrNull()
             if (updated != null) {
                 pendingStars.set(updated)
+                persistPendingAsync(net, updated)
                 return
             }
         }
-        pendingStars.addAndGet(stars)
+        val localUpdated = pendingStars.addAndGet(stars)
+        runCatching { persistence?.savePendingStars(localUpdated) }
     }
 
 
@@ -363,6 +412,9 @@ class MeteorShowerService {
                 LOGGER.at(Level.WARNING).withCause(ex).log("Failed to claim stars from Redis")
             }.getOrNull()
             if (claimed != null) {
+                if (claimed > 0) {
+                    persistPendingAsync(net, getQueuedStars())
+                }
                 return claimed
             }
         }
@@ -371,8 +423,25 @@ class MeteorShowerService {
             if (current <= 0) return 0
             val take = minOf(current, desired)
             if (pendingStars.compareAndSet(current, current - take)) {
+                runCatching { persistence?.savePendingStars(current - take) }
                 return take
             }
+        }
+    }
+
+    private fun persistPendingAsync(net: ThankmasNet, count: Int) {
+        val p = persistence ?: return
+        net.core().ioExecutor().execute {
+            runCatching { p.savePendingStars(count) }
+                .onFailure { ex -> LOGGER.at(Level.WARNING).withCause(ex).log("Failed to persist pending stars") }
+        }
+    }
+
+    private fun persistPausedAsync(net: ThankmasNet, isPaused: Boolean) {
+        val p = persistence ?: return
+        net.core().ioExecutor().execute {
+            runCatching { p.savePaused(isPaused) }
+                .onFailure { ex -> LOGGER.at(Level.WARNING).withCause(ex).log("Failed to persist pause state") }
         }
     }
 

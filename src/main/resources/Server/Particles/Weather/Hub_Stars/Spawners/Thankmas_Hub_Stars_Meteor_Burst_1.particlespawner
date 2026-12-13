@@ -15,8 +15,8 @@
     },
     "InitialAnimationFrame": {
       "Scale": {
-        "X": { "Min": 0.25, "Max": 0.4 },
-        "Y": { "Min": 0.25, "Max": 0.4 }
+        "X": { "Min": 0.4, "Max": 0.6 },
+        "Y": { "Min": 0.4, "Max": 0.6 }
       },
       "Opacity": 1,
       "Rotation": {
@@ -35,8 +35,8 @@
     "Pitch": { "Min": 20, "Max": 20 }
   },
   "EmitOffset": {
-    "X": { "Min": 384, "Max": 512 },
-    "Z": { "Min": 384, "Max": 512 }
+    "X": { "Min": 128, "Max": 256 },
+    "Z": { "Min": 128, "Max": 256 }
   },
   "VelocityStretchMultiplier": 0.05,
   "Attractors": [
@@ -50,9 +50,10 @@
   ],
   "ParticleLifeSpan": { "Min": 5, "Max": 5 },
   "SpawnRate": { "Min": 1, "Max": 1 },
-  "LifeSpan": 0.25,
-  "MaxConcurrentParticles": 5,
   "CameraOffset": 10,
-  "WaveDelay": { "Min": 10, "Max": 10 },
-  "SpawnBurst": true
+  "TotalParticles": {
+    "Min": 1,
+    "Max": 1
+  },
+  "$Comment": "Created by Dragon"
 }

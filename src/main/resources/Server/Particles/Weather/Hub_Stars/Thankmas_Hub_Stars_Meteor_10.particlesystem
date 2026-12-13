@@ -8,7 +8,6 @@
       "FixedRotation": true
     }
   ],
-  "LifeSpan": 6,
-  "CullDistance": 4,
-  "IsImportant": true
+  "IsImportant": true,
+  "$Comment": "Created by Dragon"
 }

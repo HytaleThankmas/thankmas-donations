@@ -9,5 +9,6 @@
     }
   ],
   "IsImportant": true,
-  "$Comment": "Created by Dragon"
+  "$Comment": "Created by Dragon",
+  "CullDistance": 1024
 }

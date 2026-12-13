@@ -1,0 +1,14 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Thankmas_Hub_Stars_Meteor_Burst_10",
+      "PositionOffset": {
+        "Y": 100
+      },
+      "FixedRotation": true
+    }
+  ],
+  "LifeSpan": 6,
+  "CullDistance": 4,
+  "IsImportant": true
+}

@@ -1,0 +1,59 @@
+{
+  "RenderMode": "Erosion",
+  "ParticleRotationInfluence": "BillboardVelocity",
+  "TrailSpawnerPositionMultiplier": 1,
+  "TrailSpawnerRotationMultiplier": 1,
+  "Particle": {
+    "Texture": "Particles/Textures/Weather/Shooting_Star.png",
+    "ScaleRatioConstraint": "None",
+    "Animation": {
+      "0": { "Opacity": 0.0 },
+      "5": { "Opacity": 1.0 },
+      "40": { "Opacity": 1.0 },
+      "80": { "Opacity": 1.0 },
+      "100": { "Opacity": 0.0 }
+    },
+    "InitialAnimationFrame": {
+      "Scale": {
+        "X": { "Min": 0.25, "Max": 0.4 },
+        "Y": { "Min": 0.25, "Max": 0.4 }
+      },
+      "Opacity": 1,
+      "Rotation": {
+        "X": { "Min": 0, "Max": 0 },
+        "Z": { "Min": 210, "Max": 210 }
+      },
+      "Color": "#edf9ff"
+    },
+    "UVOption": "FlipV",
+    "SoftParticles": "Enable"
+  },
+  "LinearFiltering": true,
+  "InitialVelocity": {
+    "Speed": { "Min": 1400, "Max": 1450 },
+    "Yaw": { "Min": -135, "Max": -85 },
+    "Pitch": { "Min": 15, "Max": 30 }
+  },
+  "EmitOffset": {
+    "X": { "Min": -200, "Max": 600 },
+    "Y": { "Min": -40, "Max": 80 },
+    "Z": { "Min": -200, "Max": 600 }
+  },
+  "VelocityStretchMultiplier": 0.05,
+  "Attractors": [
+    {
+      "Position": { "Y": -500 },
+      "LinearAcceleration": { "X": 25 },
+      "RadialAxis": { "Z": 1, "X": 1 },
+      "RadialImpulse": -250,
+      "RadialAcceleration": -250
+    }
+  ],
+  "ParticleLifeSpan": { "Min": 5, "Max": 5 },
+  "SpawnRate": { "Min": 10, "Max": 10 },
+  "LifeSpan": 0.25,
+  "MaxConcurrentParticles": 20,
+  "CameraOffset": 10,
+  "WaveDelay": { "Min": 10, "Max": 10 },
+  "SpawnBurst": true
+}

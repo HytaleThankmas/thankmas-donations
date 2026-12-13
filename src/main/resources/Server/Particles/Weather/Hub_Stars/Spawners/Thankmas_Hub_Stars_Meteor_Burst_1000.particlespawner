@@ -15,8 +15,8 @@
     },
     "InitialAnimationFrame": {
       "Scale": {
-        "X": { "Min": 0.25, "Max": 0.4 },
-        "Y": { "Min": 0.25, "Max": 0.4 }
+        "X": { "Min": 0.4, "Max": 0.6 },
+        "Y": { "Min": 0.4, "Max": 0.6 }
       },
       "Opacity": 1,
       "Rotation": {
@@ -31,13 +31,12 @@
   "LinearFiltering": true,
   "InitialVelocity": {
     "Speed": { "Min": 1400, "Max": 1450 },
-    "Yaw": { "Min": -135, "Max": -85 },
-    "Pitch": { "Min": 15, "Max": 30 }
+    "Yaw": { "Min": -110, "Max": -110 },
+    "Pitch": { "Min": 20, "Max": 20 }
   },
   "EmitOffset": {
-    "X": { "Min": -200, "Max": 600 },
-    "Y": { "Min": -40, "Max": 80 },
-    "Z": { "Min": -200, "Max": 600 }
+    "X": { "Min": 192, "Max": 320 },
+    "Z": { "Min": 192, "Max": 320 }
   },
   "VelocityStretchMultiplier": 0.05,
   "Attractors": [
@@ -50,10 +49,11 @@
     }
   ],
   "ParticleLifeSpan": { "Min": 5, "Max": 5 },
-  "SpawnRate": { "Min": 1000, "Max": 1000 },
-  "LifeSpan": 0.25,
-  "MaxConcurrentParticles": 1200,
+  "SpawnRate": { "Min": 20, "Max": 20 },
   "CameraOffset": 10,
-  "WaveDelay": { "Min": 10, "Max": 10 },
-  "SpawnBurst": true
+  "TotalParticles": {
+    "Min": 1000,
+    "Max": 1000
+  },
+  "$Comment": "Created by Dragon"
 }
